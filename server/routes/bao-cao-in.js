@@ -341,7 +341,7 @@ async function updateSpeedReport(reportData, thanhPhamIn, tgChayMayPhut) {
             // Update nếu đã tồn tại
             await new Promise((resolve, reject) => {
                 db.run(`UPDATE bao_cao_in_toc_do SET 
-                    ws = ?, ma_ca = ?, may = ?, ma_sp = ?,
+                    ws = ?, ma_ca = ?, ngay_phu = ?, may = ?, ma_sp = ?,
                     thanh_pham_in = ?, tg_chay_may = ?, toc_do = ?,
                     thoi_gian_bat_dau = ?, thoi_gian_ket_thuc = ?,
                     thoi_gian_canh_may = ?, tg_dung_may = ?,
@@ -350,6 +350,7 @@ async function updateSpeedReport(reportData, thanhPhamIn, tgChayMayPhut) {
                     [
                         reportData.ws || '',
                         reportData.ma_ca || '',
+                        reportData.ngay_phu || '',
                         reportData.may || '',
                         reportData.ma_sp || '',
                         thanhPhamIn.toString(),
@@ -381,18 +382,19 @@ async function updateSpeedReport(reportData, thanhPhamIn, tgChayMayPhut) {
             
             await new Promise((resolve, reject) => {
                 db.run(`INSERT INTO bao_cao_in_toc_do (
-                    id, stt, ws, ma_ca, may, ma_sp,
+                    id, stt, ws, ma_ca, ngay_phu, may, ma_sp,
                     thanh_pham_in, tg_chay_may, toc_do,
                     bao_cao_in, 
                     thoi_gian_bat_dau, thoi_gian_ket_thuc, 
                     thoi_gian_canh_may, tg_dung_may,
                     created_at, update_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                     [
                         speedId, 
                         stt,
                         reportData.ws || '',
                         reportData.ma_ca || '',
+                        reportData.ngay_phu || '',
                         reportData.may || '',
                         reportData.ma_sp || '',
                         thanhPhamIn.toString(),
@@ -2097,6 +2099,7 @@ if (tgDungMay > 0) {
                     id: report.id,
                     ws: report.ws,
                     ma_ca: report.ma_ca,
+                    ngay_phu: report.ngay_phu,
                     may: report.may,
                     ma_sp: report.ma_sp,
                     thoi_gian_bat_dau: report.thoi_gian_bat_dau,

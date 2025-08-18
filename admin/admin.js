@@ -38,6 +38,39 @@ function isAdminPage() {
 
 
 
+function renderCongDoanCards() {
+    const content = document.getElementById('main-content');
+    content.innerHTML = '';
+    
+    const title = document.createElement('h1');
+    title.textContent = 'Định mức chi tiết';
+    content.appendChild(title);
+    
+    const cardsContainer = document.createElement('div');
+    cardsContainer.className = 'cong-doan-cards';
+    cardsContainer.style.cssText = 'display: flex; flex-wrap: wrap; gap: 20px;';
+    
+    ['gmc', 'in'].forEach(congDoan => {  // Thêm các công đoạn khác nếu cần, hiện chỉ GMC và In
+        const card = document.createElement('div');
+        card.className = 'card cong-doan-card';
+        card.style.cssText = 'width: 200px; height: 150px; display: flex; align-items: center; justify-content: center; cursor: pointer;';
+        card.innerHTML = `<h3>${congDoan.toUpperCase()}</h3>`;
+        card.addEventListener('click', () => {
+            if (congDoan === 'in') {
+                currentDinhMucChiTietPage = 1;
+                loadDinhMucChiTietIn();
+            } else {
+                content.innerHTML = `<h2>Định mức chi tiết ${congDoan.toUpperCase()}</h2><p>Chưa có dữ liệu cho công đoạn này.</p>`;
+            }
+        });
+        cardsContainer.appendChild(card);
+    });
+    
+    content.appendChild(cardsContainer);
+}
+
+
+
 
 //! ====================================================================================================================================
 //! =================================================================
@@ -852,6 +885,14 @@ function handleSidebarClick(tabName, element) {
     if (element.classList.contains('loading')) {
         return;
     }
+
+
+    if (tabName === 'dinh-muc-chi-tiet-in') {  // Giả sử tab name là này, thay nếu khác
+        renderCongDoanCards();
+        hideLoading();
+        return;
+    }
+    
     
     const loadingMessages = {
         'dashboard': 'Đang tải thông tin tổng quan...',
@@ -6392,14 +6433,31 @@ async function loadDinhMucChiTietData(page = 1, pageSize = null) {
         dinhMucChiTietPageSize = pageSize;
         currentDinhMucChiTietPage = page;
 
-        // Hiển thị loading
+        // Hiển thị loading với animation
         const tableBody = document.getElementById('dinh-muc-chi-tiet-table-body');
         if (tableBody) {
-            tableBody.innerHTML = '<tr><td colspan="21" class="text-center">Đang tải dữ liệu...</td></tr>';
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="21" class="text-center" style="padding: 30px;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="sr-only">Đang tải...</span>
+                        </div>
+                        <div style="margin-top: 10px;">Đang tải dữ liệu trang ${page}...</div>
+                    </td>
+                </tr>
+            `;
         }
         updateDinhMucChiTietPaginationInfo(0, 0, 0, 0);
 
-        const response = await fetch(`/api/dinh-muc-in/list?page=${page}&limit=${pageSize}`);
+        // Gọi API với timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+        
+        const response = await fetch(`/api/dinh-muc-in/list?page=${page}&limit=${pageSize}`, {
+            signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        
         if (!response.ok) {
             throw new Error('Không thể lấy dữ liệu định mức chi tiết in');
         }
@@ -6419,12 +6477,17 @@ async function loadDinhMucChiTietData(page = 1, pageSize = null) {
         updateDinhMucChiTietPagination();
         
     } catch (error) {
-        console.error('Lỗi khi tải dữ liệu định mức chi tiết in:', error);
-        showToast('Lỗi khi tải dữ liệu định mức chi tiết: ' + error.message, 'error');
+        if (error.name === 'AbortError') {
+            console.error('Request timeout');
+            showToast('Yêu cầu quá thời gian chờ. Vui lòng thử lại!', 'error');
+        } else {
+            console.error('Lỗi khi tải dữ liệu định mức chi tiết in:', error);
+            showToast('Lỗi khi tải dữ liệu định mức chi tiết: ' + error.message, 'error');
+        }
         
         const tableBody = document.getElementById('dinh-muc-chi-tiet-table-body');
         if (tableBody) {
-            tableBody.innerHTML = `<tr><td colspan="15" class="text-center" style="color: red;">Lỗi: ${error.message}</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="21" class="text-center" style="color: red;">Lỗi: ${error.message}</td></tr>`;
         }
         updateDinhMucChiTietPaginationInfo(0, 0, 0, 0);
     }
