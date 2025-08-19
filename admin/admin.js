@@ -50,7 +50,7 @@ function renderCongDoanCards() {
     cardsContainer.className = 'cong-doan-cards';
     cardsContainer.style.cssText = 'display: flex; flex-wrap: wrap; gap: 20px;';
     
-    ['gmc', 'in'].forEach(congDoan => {  // Thêm các công đoạn khác nếu cần, hiện chỉ GMC và In
+    ['gmc', 'in'].forEach(congDoan => {
         const card = document.createElement('div');
         card.className = 'card cong-doan-card';
         card.style.cssText = 'width: 200px; height: 150px; display: flex; align-items: center; justify-content: center; cursor: pointer;';
@@ -58,7 +58,9 @@ function renderCongDoanCards() {
         card.addEventListener('click', () => {
             if (congDoan === 'in') {
                 currentDinhMucChiTietPage = 1;
-                loadDinhMucChiTietIn();
+                loadDinhMucChiTietIn().then(() => {
+                    // Không cần gọi render ở đây vì loadDinhMucChiTietIn đã render
+                });
             } else {
                 content.innerHTML = `<h2>Định mức chi tiết ${congDoan.toUpperCase()}</h2><p>Chưa có dữ liệu cho công đoạn này.</p>`;
             }
@@ -68,6 +70,260 @@ function renderCongDoanCards() {
     
     content.appendChild(cardsContainer);
 }
+
+
+
+
+async function loadDinhMucChiTietIn(page = currentDinhMucChiTietPage, limit = dinhMucChiTietPageSize) {
+    try {
+        showLoading();
+        const response = await fetch(`/api/dinh-muc-in/list?page=${page}&limit=${limit}`);
+        if (!response.ok) throw new Error('Lỗi load dữ liệu');
+        
+        const { data, total, totalPages } = await response.json();
+        currentDinhMucChiTietPage = page;
+        totalDinhMucChiTietRecords = total;
+        totalDinhMucChiTietPages = totalPages;
+        
+        // Render bảng với dữ liệu đã xử lý từ server
+        renderDinhMucChiTietInTable(data);
+        renderPagination('dinh-muc-chi-tiet-in-pagination', currentDinhMucChiTietPage, totalDinhMucChiTietPages, (newPage) => loadDinhMucChiTietIn(newPage));
+    } catch (error) {
+        console.error('Lỗi load định mức chi tiết in:', error);
+        showToast('Lỗi khi load dữ liệu: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+
+
+function renderDinhMucChiTietInTable(rows) {
+    const content = document.getElementById('main-content');
+    content.innerHTML = '<h2>Định mức chi tiết công đoạn In</h2>';
+    
+    // Thêm nút quay lại
+    const backBtn = document.createElement('button');
+    backBtn.className = 'btn-secondary';
+    backBtn.innerHTML = '<i class="fas fa-arrow-left"></i> Quay lại';
+    backBtn.style.marginBottom = '20px';
+    backBtn.onclick = () => renderCongDoanCards();
+    content.appendChild(backBtn);
+    
+    const table = document.createElement('table');
+    table.className = 'data-table';
+    table.innerHTML = `
+        <thead>
+            <tr>
+                <th style="width: 30px;"></th>
+                <th>Mã sản phẩm</th>
+                <th>Ngày phụ</th>
+                <th>Giờ đổi mã 6M1</th>
+                <th>Tốc độ 6M1</th>
+                <th>Giờ đổi mã 6M5</th>
+                <th>Tốc độ 6M5</th>
+                <th>Giờ đổi mã 6K1</th>
+                <th>Tốc độ 6K1</th>
+                <th>Giờ đổi mã 6K2</th>
+                <th>Tốc độ 6K2</th>
+                <th>Giờ đổi mã 2M</th>
+                <th>Tốc độ 2M</th>
+                <th>Giờ đổi mã KTS</th>
+                <th>Tốc độ KTS</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    `;
+    const tbody = table.querySelector('tbody');
+    
+    rows.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="expand-icon" data-msp="${row.ma_sp}"><i class="fas fa-chevron-down"></i></td>
+            <td>${row.ma_sp}</td>
+            <td>${row.ngay_phu || '--'}</td>
+            <td>${row.may_6m1_gio_doi_ma || '--'}</td>
+            <td>${row.may_6m1_toc_do || '--'}</td>
+            <td>${row.may_6m5_gio_doi_ma || '--'}</td>
+            <td>${row.may_6m5_toc_do || '--'}</td>
+            <td>${row.may_6k1_gio_doi_ma || '--'}</td>
+            <td>${row.may_6k1_toc_do || '--'}</td>
+            <td>${row.may_6k2_gio_doi_ma || '--'}</td>
+            <td>${row.may_6k2_toc_do || '--'}</td>
+            <td>${row.may_2m_gio_doi_ma || '--'}</td>
+            <td>${row.may_2m_toc_do || '--'}</td>
+            <td>${row.may_kts_gio_doi_ma || '--'}</td>
+            <td>${row.may_kts_toc_do || '--'}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    const totalCols = table.querySelectorAll('thead th').length;
+    document.querySelectorAll('.expand-icon').forEach(icon => {
+        icon.addEventListener('click', async function() {
+            const msp = this.getAttribute('data-msp');
+            const tr = this.parentElement;
+            if (tr.classList.contains('expanded')) {
+                // Thu gọn
+                let next = tr.nextElementSibling;
+                while (next && next.classList.contains('sub-row')) {
+                    next.remove();
+                    next = tr.nextElementSibling;
+                }
+                tr.classList.remove('expanded');
+                this.innerHTML = '<i class="fas fa-chevron-down"></i>';
+            } else {
+                // Mở rộng - lấy chi tiết từ API
+                try {
+                    console.log('Đang lấy chi tiết cho:', msp);
+                    
+                    const response = await fetch(`/api/dinh-muc-in/details/${encodeURIComponent(msp)}`);
+                    if (!response.ok) throw new Error('Lỗi fetch');
+                    const { success, data } = await response.json();
+                    
+                    console.log('Dữ liệu chi tiết nhận được:', data);
+                    
+                    if (success && data && data.length > 0) {
+                        // Hiển thị từng lần chạy
+                        data.forEach((run, index) => {
+                            console.log(`Lần ${index + 1}:`, {
+                                may: run.may,
+                                thoi_gian_canh_may: run.thoi_gian_canh_may,
+                                toc_do: run.toc_do
+                            });
+                            
+                            const subTr = document.createElement('tr');
+                            subTr.className = 'sub-row';
+                            subTr.style.background = index % 2 === 0 ? '#f8f9fa' : '#ffffff';
+                            
+                            // Tạo object để lưu dữ liệu theo máy - khởi tạo tất cả là '--'
+                            const machineData = {
+                                '6m1': { gioDoiMa: '--', tocDo: '--' },
+                                '6m5': { gioDoiMa: '--', tocDo: '--' },
+                                '6k1': { gioDoiMa: '--', tocDo: '--' },
+                                '6k2': { gioDoiMa: '--', tocDo: '--' },
+                                '2m': { gioDoiMa: '--', tocDo: '--' },
+                                'kts': { gioDoiMa: '--', tocDo: '--' }
+                            };
+                            
+                            // Cập nhật dữ liệu CHỈ cho máy tương ứng của record này
+                            const machine = run.may ? run.may.toLowerCase().trim() : '';
+                            
+                            if (machine && machineData[machine]) {
+                                // Hiển thị giá trị thực, kể cả 0
+                                const gioDoiMa = run.thoi_gian_canh_may !== null && run.thoi_gian_canh_may !== undefined 
+                                    ? run.thoi_gian_canh_may.toString() 
+                                    : '0';
+                                const tocDo = run.toc_do !== null && run.toc_do !== undefined 
+                                    ? run.toc_do.toString() 
+                                    : '0';
+                                
+                                machineData[machine].gioDoiMa = gioDoiMa;
+                                machineData[machine].tocDo = tocDo;
+                                
+                                console.log(`Set máy ${machine}: giờ đổi mã = ${gioDoiMa}, tốc độ = ${tocDo}`);
+                            }
+                            
+                            const ngayPhu = run.ngay_phu || '25/6/2025';
+                            
+                            // Tạo HTML cho row con - CHỈ hiển thị ngày phụ cho máy có dữ liệu
+                            subTr.innerHTML = `
+                                <td colspan="3" style="padding-left: 30px; background: ${index % 2 === 0 ? '#f8f9fa' : '#ffffff'};">
+                                    <span style="color: #666;">Lần ${index + 1}</span>
+                                </td>
+                                <!-- Máy 6M1 -->
+                                <td style="text-align: center; background: #d8ead3;">${machine === '6m1' ? ngayPhu : '--'}</td>
+                                <td style="text-align: center; background: #d8ead3;">${machineData['6m1'].gioDoiMa}</td>
+                                <td style="text-align: center; background: #d8ead3;">${machineData['6m1'].tocDo}</td>
+                                <!-- Máy 6M5 -->
+                                <td style="text-align: center; background: #c9daf8;">${machine === '6m5' ? ngayPhu : '--'}</td>
+                                <td style="text-align: center; background: #c9daf8;">${machineData['6m5'].gioDoiMa}</td>
+                                <td style="text-align: center; background: #c9daf8;">${machineData['6m5'].tocDo}</td>
+                                <!-- Máy 6K1 -->
+                                <td style="text-align: center; background: #fce5cd;">${machine === '6k1' ? ngayPhu : '--'}</td>
+                                <td style="text-align: center; background: #fce5cd;">${machineData['6k1'].gioDoiMa}</td>
+                                <td style="text-align: center; background: #fce5cd;">${machineData['6k1'].tocDo}</td>
+                                <!-- Máy 6K2 -->
+                                <td style="text-align: center; background: #f4cccc;">${machine === '6k2' ? ngayPhu : '--'}</td>
+                                <td style="text-align: center; background: #f4cccc;">${machineData['6k2'].gioDoiMa}</td>
+                                <td style="text-align: center; background: #f4cccc;">${machineData['6k2'].tocDo}</td>
+                                <!-- Máy 2M -->
+                                <td style="text-align: center; background: #ead1dc;">${machine === '2m' ? ngayPhu : '--'}</td>
+                                <td style="text-align: center; background: #ead1dc;">${machineData['2m'].gioDoiMa}</td>
+                                <td style="text-align: center; background: #ead1dc;">${machineData['2m'].tocDo}</td>
+                                <!-- Máy KTS -->
+                                <td style="text-align: center; background: #d0e0e3;">${machine === 'kts' ? ngayPhu : '--'}</td>
+                                <td style="text-align: center; background: #d0e0e3;">${machineData['kts'].gioDoiMa}</td>
+                                <td style="text-align: center; background: #d0e0e3;">${machineData['kts'].tocDo}</td>
+                            `;
+                            
+                            // Chèn row con
+                            if (index === 0) {
+                                tr.after(subTr);
+                            } else {
+                                const allSubRows = Array.from(tr.parentElement.querySelectorAll('tr.sub-row'));
+                                const relevantSubRows = allSubRows.filter(row => {
+                                    let current = row;
+                                    while (current.previousElementSibling) {
+                                        current = current.previousElementSibling;
+                                        if (current === tr) return true;
+                                        if (!current.classList.contains('sub-row')) return false;
+                                    }
+                                    return false;
+                                });
+                                
+                                if (relevantSubRows.length > 0) {
+                                    relevantSubRows[relevantSubRows.length - 1].after(subTr);
+                                } else {
+                                    tr.after(subTr);
+                                }
+                            }
+                        });
+                        
+                        tr.classList.add('expanded');
+                        this.innerHTML = '<i class="fas fa-chevron-up"></i>';
+                    } else {
+                        // Không có dữ liệu chi tiết
+                        const subTr = document.createElement('tr');
+                        subTr.className = 'sub-row';
+                        subTr.style.background = '#f8f9fa';
+                        subTr.innerHTML = `<td colspan="${totalCols}">
+                            <div class="sub-run" style="padding: 10px 30px; color: #666; font-style: italic;">
+                                Chưa có báo cáo chi tiết cho sản phẩm này
+                            </div>
+                        </td>`;
+                        tr.after(subTr);
+                        tr.classList.add('expanded');
+                        this.innerHTML = '<i class="fas fa-chevron-up"></i>';
+                    }
+                } catch (error) {
+                    console.error('Lỗi load details:', error);
+                    const totalCols = 15; // Số cột trong bảng
+                    const subTr = document.createElement('tr');
+                    subTr.className = 'sub-row';
+                    subTr.style.background = '#fff3cd';
+                    subTr.innerHTML = `<td colspan="${totalCols}">
+                        <div class="sub-run" style="padding: 10px 30px; color: #856404;">
+                            <i class="fas fa-exclamation-triangle"></i> Lỗi khi tải dữ liệu: ${error.message}
+                        </div>
+                    </td>`;
+                    tr.after(subTr);
+                    tr.classList.add('expanded');
+                    this.innerHTML = '<i class="fas fa-chevron-up"></i>';
+                }
+            }
+        });
+    });
+    
+    content.appendChild(table);
+    
+    const paginationDiv = document.createElement('div');
+    paginationDiv.id = 'dinh-muc-chi-tiet-in-pagination';
+    paginationDiv.className = 'pagination';
+    content.appendChild(paginationDiv);
+}
+
+
 
 
 

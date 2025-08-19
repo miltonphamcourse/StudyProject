@@ -413,7 +413,7 @@ if (finalConfirmButton) {
     setupSelectEvents();
 
     // Event cho tabs
-    setupTabEvents();
+    // setupTabEvents();
 
     // Event cho tìm kiếm và lọc
     setupSearchAndFilterEvents();
@@ -607,29 +607,29 @@ function setupSelectEvents() {
 }
 
 // Thiết lập events cho tabs
-function setupTabEvents() {
-    // Tab danh sách báo cáo
-    const reportListTab = document.getElementById('nav-danhsachinoffset-tab');
-    if (reportListTab) {
-        reportListTab.addEventListener('click', function () {
-            loadReportList();
-        });
-    }
+// function setupTabEvents() {
+//     // Tab danh sách báo cáo
+//     const reportListTab = document.getElementById('nav-danhsachinoffset-tab');
+//     if (reportListTab) {
+//         reportListTab.addEventListener('click', function () {
+//             loadReportList();
+//         });
+//     }
 
-// Tab dừng máy
-const stopReportTab = document.getElementById('nav-dungmayinoffset-tab');
-if (stopReportTab) {
-    stopReportTab.addEventListener('click', function () {
-        console.log('🔍 Clicked stop report tab');
-        console.log('🔍 Current stopReportList:', stopReportList);
+// // Tab dừng máy
+// const stopReportTab = document.getElementById('nav-dungmayinoffset-tab');
+// if (stopReportTab) {
+//     stopReportTab.addEventListener('click', function () {
+//         console.log('🔍 Clicked stop report tab');
+//         console.log('🔍 Current stopReportList:', stopReportList);
         
-        // Delay nhỏ để đảm bảo tab đã active
-        setTimeout(() => {
-            loadMachineStopReportList();
-        }, 100);
-    });
-}
-}
+//         // Delay nhỏ để đảm bảo tab đã active
+//         setTimeout(() => {
+//             loadMachineStopReportList();
+//         }, 100);
+//     });
+// }
+// }
 
 // ====================================================================================================================================
 // XỬ LÝ SETUP MACHINE VÀ USER
@@ -7668,6 +7668,89 @@ async function updateShiftOptionsBasedOnCurrentTime() {
 
 
 
+// ====================================================================================================================================
+// STICKY NAVIGATION FUNCTIONS
+// ====================================================================================================================================
+
+let currentActivePanel = null;
+
+// Toggle báo cáo sản xuất
+function toggleProductionReport() {
+    const panel = document.getElementById('nav-danhsachinoffset');
+    const icon = document.getElementById('productionReportIcon').querySelector('button');
+    
+    if (currentActivePanel === 'production') {
+        // Đang mở -> đóng lại
+        panel.style.display = 'none';
+        icon.classList.remove('active');
+        currentActivePanel = null;
+    } else {
+        // Đóng panel khác nếu có
+        closeAllPanels();
+        
+        // Mở panel báo cáo sản xuất
+        panel.style.display = 'block';
+        panel.classList.add('report-panel');
+        icon.classList.add('active');
+        currentActivePanel = 'production';
+        
+        // Load data nếu chưa có
+        loadReportList();
+    }
+}
+
+// Toggle báo cáo dừng máy
+function toggleStopReport() {
+    const panel = document.getElementById('nav-dungmayinoffset');
+    const icon = document.getElementById('stopReportIcon').querySelector('button');
+    
+    if (currentActivePanel === 'stop') {
+        // Đang mở -> đóng lại
+        panel.style.display = 'none';
+        icon.classList.remove('active');
+        currentActivePanel = null;
+    } else {
+        // Đóng panel khác nếu có
+        closeAllPanels();
+        
+        // Mở panel báo cáo dừng máy
+        panel.style.display = 'block';
+        panel.classList.add('report-panel');
+        icon.classList.add('active');
+        currentActivePanel = 'stop';
+        
+        // Load data nếu chưa có
+        loadMachineStopReportList();
+    }
+}
+
+// Đóng tất cả panels
+function closeAllPanels() {
+    const productionPanel = document.getElementById('nav-danhsachinoffset');
+    const stopPanel = document.getElementById('nav-dungmayinoffset');
+    const productionIcon = document.getElementById('productionReportIcon').querySelector('button');
+    const stopIcon = document.getElementById('stopReportIcon').querySelector('button');
+    
+    productionPanel.style.display = 'none';
+    stopPanel.style.display = 'none';
+    productionIcon.classList.remove('active');
+    stopIcon.classList.remove('active');
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -7794,6 +7877,12 @@ window.continueWaitingReport = continueWaitingReport;
 window.skipWaitingReport = skipWaitingReport;
 
 
+
+
+
+window.toggleProductionReport = toggleProductionReport;
+window.toggleStopReport = toggleStopReport;
+window.closeAllPanels = closeAllPanels;
 
 // ====================================================================================================================================
 // KHỞI TẠO HỆ THỐNG KHI TRANG LOAD XONG

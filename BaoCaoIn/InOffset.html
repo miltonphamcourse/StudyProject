@@ -37,7 +37,7 @@ style="top: 200px; right: 20px; z-index: 100;">
 </div>
 
         <!-- Tab Nav -->
-        <nav>
+        <!-- <nav>
             <div class="nav nav-tabs justify-content-center" id="nav-tab"
                 role="tablist" style="font-size: 20px;">
                 <button class="nav-link active" id="nav-baocaoinoffset-tab"
@@ -58,9 +58,32 @@ style="top: 200px; right: 20px; z-index: 100;">
 
             </div>
 
-            <!-- Content tab -->
-        </nav>
+        </nav> -->
 
+
+
+        <!-- Sticky Navigation Icons -->
+<div class="position-fixed" id="stickyNavIcons" 
+style="top: 50%; left: 20px; z-index: 200; transform: translateY(-50%);">
+
+<!-- Icon Báo cáo sản xuất -->
+<div class="sticky-nav-item mb-3" id="productionReportIcon">
+   <button class="btn btn-primary btn-sm rounded-circle p-3 shadow"
+           onclick="toggleProductionReport()"
+           title="Báo cáo sản xuất">
+       <i class="fas fa-chart-bar" style="font-size: 18px;"></i>
+   </button>
+</div>
+
+<!-- Icon Báo cáo dừng máy -->
+<div class="sticky-nav-item mb-3" id="stopReportIcon">
+   <button class="btn btn-danger btn-sm rounded-circle p-3 shadow"
+           onclick="toggleStopReport()"
+           title="Báo cáo dừng máy">
+       <i class="fas fa-stop-circle" style="font-size: 18px;"></i>
+   </button>
+</div>
+</div>
 
 
         <!-- Card danh sách chờ -->
@@ -75,11 +98,8 @@ style="top: 200px; right: 20px; z-index: 100;">
 
 
         <!-- Phần báo cáo -->
-        <div class="tab-content" id="nav-tabContent">
-            <div class="tab-pane fade show active" id="nav-baocaoinoffset"
-                role="tabpanel"
-                aria-labelledby="nav-baocaoinoffset-tab"
-                tabindex="0">
+        <div id="mainReportContent">
+            <div id="nav-baocaoinoffset">
 
                 
 
@@ -766,8 +786,11 @@ style="top: 200px; right: 20px; z-index: 100;">
             </div>
 
             <!-- Phần danh sách báo cáo -->
-            <div class="tab-pane fade" id="nav-danhsachinoffset" role="tabpanel"
-                aria-labelledby="nav-danhsachinoffset-tab" tabindex="0">
+            <div id="nav-danhsachinoffset" 
+     class="position-fixed bg-white shadow-lg rounded"
+     style="display: none; top: 120px; left: 80px; right: 50px; bottom: 50px; 
+            z-index: 150; overflow-y: auto;">
+            
 
                 <div class="mx-5 bg-white p-4 rounded shadow mt-4 ">
                     <h2 class="mb-4 text-success text-center">Danh sách báo cáo
@@ -1037,8 +1060,10 @@ style="top: 200px; right: 20px; z-index: 100;">
             </div>
 
             <!-- Phần dừng máy của báo cáo -->
-            <div class="tab-pane fade" id="nav-dungmayinoffset" role="tabpanel"
-                aria-labelledby="nav-dungmayinoffset-tab" tabindex="0">
+            <div id="nav-dungmayinoffset" 
+     class="position-fixed bg-white shadow-lg rounded"
+     style="display: none; top: 120px; left: 80px; right: 50px; bottom: 50px; 
+            z-index: 150; overflow-y: auto;">
 
                 <div class="mx-5 bg-white p-4 rounded shadow mt-4">
                     <h2 class="mb-4 text-danger text-center">Danh sách báo cáo

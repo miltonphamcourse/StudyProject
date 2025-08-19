@@ -220,3 +220,41 @@ th:hover .column-dropdown-toggle {
 #miniStopButton.has-stop-selection .btn {
   animation: miniStopPulse 2s infinite;
 }
+
+
+
+
+
+
+/* Sticky Navigation Icons */
+.sticky-nav-item button {
+  transition: all 0.3s ease;
+  border: none !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.sticky-nav-item button:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+
+.sticky-nav-item button.active {
+  transform: scale(1.2);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+}
+
+/* Panel Animation */
+.report-panel {
+  animation: slideInFromLeft 0.3s ease;
+}
+
+@keyframes slideInFromLeft {
+  from { 
+      opacity: 0; 
+      transform: translateX(-100%); 
+  }
+  to { 
+      opacity: 1; 
+      transform: translateX(0); 
+  }
+}
